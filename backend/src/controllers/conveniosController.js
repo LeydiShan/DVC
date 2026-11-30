@@ -17,6 +17,9 @@ async function listarConvenios(req, res, next) {
       order: [['nombre_comercial', 'ASC']],
     });
 
+    const ordenEstado = { pendiente: 0, activo: 1, suspendido: 2, inactivo: 3 };
+    convenios.sort((a, b) => (ordenEstado[a.estado] ?? 9) - (ordenEstado[b.estado] ?? 9));
+
     return res.json({ ok: true, data: convenios });
   } catch (error) {
     next(error);
@@ -150,10 +153,40 @@ async function eliminarConvenio(req, res, next) {
   }
 }
 
+async function aprobarConvenio(req, res, next) {
+  try {
+    const convenio = await Convenio.findByPk(req.params.id);
+    if (!convenio) {
+      return res.status(404).json({ ok: false, message: 'Convenio no encontrado' });
+    }
+
+    const cat = ['A', 'B', 'C'].includes(req.body?.categoria) ? req.body.categoria : convenio.categoria;
+    const defaultTarifa = cat === 'A' ? 5.5 : cat === 'B' ? 6.5 : 7.5;
+
+    await convenio.update({
+      estado: 'activo',
+      categoria: cat,
+      tarifa_base_envio:
+        req.body?.tarifa_base_envio !== undefined ? Number(req.body.tarifa_base_envio) : convenio.tarifa_base_envio || defaultTarifa,
+      ...(req.body?.ruc ? { ruc: String(req.body.ruc).trim() } : {}),
+      ...(req.body?.sede_origen_id ? { sede_origen_id: Number(req.body.sede_origen_id) } : {}),
+    });
+
+    const actualizado = await Convenio.findByPk(convenio.id, {
+      include: [{ model: Sede, as: 'sedeOrigen', attributes: ['id', 'codigo', 'nombre', 'ciudad', 'sector', 'ubigeo'] }],
+    });
+
+    return res.json({ ok: true, message: 'Convenio aprobado y activado', data: actualizado });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   listarConvenios,
   obtenerConvenio,
   crearConvenio,
   actualizarConvenio,
+  aprobarConvenio,
   eliminarConvenio,
 };

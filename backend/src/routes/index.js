@@ -9,6 +9,7 @@ const liquidacionesRoutes = require('./liquidacionesRoutes');
 const dashboardRoutes = require('./dashboardRoutes');
 const clientesRoutes = require('./clientesRoutes');
 const tarifasRoutes = require('./tarifasRoutes');
+const publicRoutes = require('./publicRoutes');
 
 const router = express.Router();
 
@@ -20,6 +21,7 @@ router.get('/health', (_req, res) => {
   });
 });
 
+router.use('/public', publicRoutes);
 router.use('/auth', authRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/sedes', sedesRoutes);

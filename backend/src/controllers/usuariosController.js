@@ -42,6 +42,10 @@ function buildPermisosDefaults(rolSlug, customPermisos = {}) {
       puede_crear_encomienda: true,
       puede_consultar_reniec_sunat: true,
     });
+  } else if (rolSlug === ROLES.CLIENTE) {
+    Object.assign(base, {
+      puede_crear_encomienda: true,
+    });
   }
 
   for (const field of PERMISOS_CAMPOS) {

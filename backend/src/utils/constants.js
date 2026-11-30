@@ -4,6 +4,20 @@ const ROLES = {
   CAJA: 'caja',
   MOTORIZADO: 'motorizado',
   CONVENIO: 'convenio',
+  CLIENTE: 'cliente',
+};
+
+const ESTADO_LABELS = {
+  en_origen: 'En Origen',
+  en_camino: 'En Camino',
+  en_almacen: 'En Almacén',
+  agendado: 'Agendado',
+  en_ruta: 'En Ruta',
+  en_direccion: 'En Dirección',
+  entregado: 'Entregado',
+  visitado_nc: 'Visitado N/C',
+  motivado: 'Motivado',
+  devuelto: 'Devuelto',
 };
 
 const ESTADOS_ENCOMIENDA = [
@@ -49,6 +63,7 @@ const PERMISOS_CAMPOS = [
 module.exports = {
   ROLES,
   ESTADOS_ENCOMIENDA,
+  ESTADO_LABELS,
   ESTADOS_TERMINALES,
   MAX_VISITAS_FALLIDAS,
   TIPOS_CONTRATO_MOTORIZADO,

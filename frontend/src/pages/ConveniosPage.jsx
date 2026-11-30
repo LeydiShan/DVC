@@ -29,6 +29,7 @@ export default function ConveniosPage() {
   const [tarifas, setTarifas] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [catFiltro, setCatFiltro] = useState('');
+  const [estadoFiltro, setEstadoFiltro] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -228,6 +229,15 @@ export default function ConveniosPage() {
     }
   };
 
+  const aprobarConvenio = async (conv) => {
+    try {
+      await api.patch(`/convenios/${conv.id}/aprobar`);
+      await cargarDatos();
+    } catch (err) {
+      alert(err.response?.data?.message || 'No se pudo aprobar el convenio');
+    }
+  };
+
   const eliminarConvenio = async (conv) => {
     if (!window.confirm(`¿Desactivar o eliminar el convenio "${conv.nombre_comercial}"?`)) return;
     try {
@@ -250,6 +260,8 @@ export default function ConveniosPage() {
     }
   };
 
+  const pendientesCount = convenios.filter((c) => c.estado === 'pendiente').length;
+
   const conveniosFiltrados = convenios.filter((c) => {
     const q = busqueda.trim().toLowerCase();
     const matchText =
@@ -258,7 +270,8 @@ export default function ConveniosPage() {
       c.nombre_comercial?.toLowerCase().includes(q) ||
       c.razon_social?.toLowerCase().includes(q);
     const matchCat = !catFiltro || c.categoria === catFiltro;
-    return matchText && matchCat;
+    const matchEstado = !estadoFiltro || c.estado === estadoFiltro;
+    return matchText && matchCat && matchEstado;
   });
 
   return (
@@ -319,6 +332,24 @@ export default function ConveniosPage() {
 
       {tab === 'lista' ? (
         <>
+          {pendientesCount > 0 && (
+            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-amber-900 text-xs sm:text-sm">
+                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+                <span>
+                  Tienes <strong>{pendientesCount}</strong> solicitud(es) de convenio pendientes de aprobación.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEstadoFiltro(estadoFiltro === 'pendiente' ? '' : 'pendiente')}
+                className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs self-start sm:self-auto"
+              >
+                {estadoFiltro === 'pendiente' ? 'Ver todos' : 'Filtrar pendientes'}
+              </button>
+            </div>
+          )}
+
           {/* Filtros */}
           <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
@@ -331,6 +362,17 @@ export default function ConveniosPage() {
                 className="w-full pl-10 pr-3 py-2 text-sm rounded-xl border border-slate-300 outline-none focus:border-amber-500"
               />
             </div>
+            <select
+              value={estadoFiltro}
+              onChange={(e) => setEstadoFiltro(e.target.value)}
+              className="px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white outline-none focus:border-amber-500"
+            >
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendientes de aprobación</option>
+              <option value="activo">Activos</option>
+              <option value="suspendido">Suspendidos</option>
+              <option value="inactivo">Inactivos</option>
+            </select>
             <select
               value={catFiltro}
               onChange={(e) => setCatFiltro(e.target.value)}
@@ -400,8 +442,12 @@ export default function ConveniosPage() {
                         <div>
                           <p className="text-[10px] text-slate-500">Estado</p>
                           <p
-                            className={`font-bold ${
-                              c.estado === 'activo' ? 'text-emerald-600' : 'text-rose-600'
+                            className={`font-bold capitalize ${
+                              c.estado === 'activo'
+                                ? 'text-emerald-600'
+                                : c.estado === 'pendiente'
+                                  ? 'text-amber-600'
+                                  : 'text-rose-600'
                             }`}
                           >
                             {c.estado}
@@ -412,6 +458,16 @@ export default function ConveniosPage() {
 
                     {puedeGestionar && (
                       <div className="flex gap-2 pt-2 border-t border-slate-100">
+                        {c.estado === 'pendiente' && (
+                          <button
+                            type="button"
+                            onClick={() => aprobarConvenio(c)}
+                            className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Aprobar
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => abrirEditar(c)}
@@ -768,6 +824,21 @@ export default function ConveniosPage() {
                     className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 outline-none"
                   />
                 </div>
+                {editando && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Estado</label>
+                    <select
+                      value={form.estado}
+                      onChange={(e) => setForm((p) => ({ ...p, estado: e.target.value }))}
+                      className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white outline-none"
+                    >
+                      <option value="pendiente">Pendiente</option>
+                      <option value="activo">Activo</option>
+                      <option value="suspendido">Suspendido</option>
+                      <option value="inactivo">Inactivo</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">

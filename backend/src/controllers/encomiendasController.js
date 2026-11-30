@@ -31,6 +31,8 @@ function applyRoleScope(req, where = {}) {
     where.convenio_id = req.user.convenio_id;
   } else if (roleSlug === ROLES.MOTORIZADO) {
     where.motorizado_id = req.user.perfilMotorizado?.id || -1;
+  } else if (roleSlug === ROLES.CLIENTE) {
+    where.registrado_por_id = req.user.id;
   }
   return where;
 }
@@ -61,6 +63,42 @@ async function listarEncomiendas(req, res, next) {
     const encomiendas = await Encomienda.findAll({
       where,
       include: ENCOMIENDA_INCLUDES,
+      order: [['id', 'DESC']],
+    });
+
+    return res.json({ ok: true, data: encomiendas });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function listarMisEnvios(req, res, next) {
+  try {
+    const roleSlug = req.user.rol.slug;
+    const where = {};
+
+    if (roleSlug === ROLES.CONVENIO) {
+      where.convenio_id = req.user.convenio_id;
+    } else if (roleSlug === ROLES.MOTORIZADO) {
+      where.motorizado_id = req.user.perfilMotorizado?.id || -1;
+    } else {
+      where.registrado_por_id = req.user.id;
+    }
+
+    if (req.query.estado && ESTADOS_ENCOMIENDA.includes(req.query.estado)) {
+      where.estado_actual = req.query.estado;
+    }
+
+    const encomiendas = await Encomienda.findAll({
+      where,
+      include: [
+        ...ENCOMIENDA_INCLUDES,
+        {
+          model: HistorialEstadoEncomienda,
+          as: 'historial',
+          attributes: ['id', 'estado_nuevo', 'comentario', 'fecha_evento'],
+        },
+      ],
       order: [['id', 'DESC']],
     });
 
@@ -126,23 +164,31 @@ async function crearEncomienda(req, res, next) {
       monto_cobrar_cod,
       costo_envio,
       quien_paga_envio,
+      metodo_pago_cobrado,
       fecha_agendada,
       observaciones,
     } = req.body;
 
+    const nombreDestinatario = (
+      destinatario?.nombres_razon_social ||
+      destinatario?.nombre_completo ||
+      ''
+    ).trim();
+    const sedeOrigenFinal = Number(sede_origen_id || req.user.sede_id || 1);
+    const telefonoFinal = (telefono_contacto || destinatario?.telefono || '').trim();
+
     if (
-      (!cliente_destinatario_id && (!destinatario?.numero_documento || !destinatario?.nombres_razon_social)) ||
-      !sede_origen_id ||
+      (!cliente_destinatario_id && (!destinatario?.numero_documento || !nombreDestinatario)) ||
       !sede_destino_id ||
       !descripcion_contenido ||
       !direccion_entrega ||
-      !telefono_contacto
+      !telefonoFinal
     ) {
       await t.rollback();
       return res.status(400).json({
         ok: false,
         message:
-          'Faltan campos obligatorios: destinatario, sedes, descripcion_contenido, direccion_entrega y telefono_contacto',
+          'Faltan campos obligatorios: destinatario, sede_destino_id, descripcion_contenido, direccion_entrega y telefono_contacto',
       });
     }
 
@@ -165,8 +211,8 @@ async function crearEncomienda(req, res, next) {
           {
             tipo_documento: tipoDoc,
             numero_documento: destinatario.numero_documento.trim(),
-            nombres_razon_social: destinatario.nombres_razon_social.trim(),
-            telefono: destinatario.telefono || telefono_contacto,
+            nombres_razon_social: nombreDestinatario,
+            telefono: destinatario.telefono || telefonoFinal,
             email: destinatario.email || null,
             direccion_principal: direccion_entrega,
             referencia: referencia_entrega || null,
@@ -178,12 +224,20 @@ async function crearEncomienda(req, res, next) {
       }
     }
 
+    const roleSlug = req.user.rol.slug;
     const convenioFinal =
-      req.user.rol.slug === ROLES.CONVENIO ? req.user.convenio_id : convenio_id || null;
+      roleSlug === ROLES.CLIENTE
+        ? null
+        : roleSlug === ROLES.CONVENIO
+          ? req.user.convenio_id
+          : convenio_id || null;
 
     const estadoInicialValido = ['en_origen', 'en_almacen', 'agendado'].includes(estado_inicial)
       ? estado_inicial
       : 'en_origen';
+
+    const metodosValidos = ['pendiente', 'efectivo', 'yape', 'plin', 'transferencia', 'pos'];
+    const metodoPagoFinal = metodosValidos.includes(metodo_pago_cobrado) ? metodo_pago_cobrado : 'pendiente';
 
     const codigoTracking = generarCodigoTracking();
 
@@ -192,7 +246,7 @@ async function crearEncomienda(req, res, next) {
         codigo_tracking: codigoTracking,
         convenio_id: convenioFinal,
         cliente_destinatario_id: cliente.id,
-        sede_origen_id,
+        sede_origen_id: sedeOrigenFinal,
         sede_destino_id,
         registrado_por_id: req.user.id,
         estado_actual: estadoInicialValido,
@@ -202,10 +256,11 @@ async function crearEncomienda(req, res, next) {
         direccion_entrega,
         referencia_entrega,
         ubigeo_entrega,
-        telefono_contacto,
+        telefono_contacto: telefonoFinal,
         monto_cobrar_cod: monto_cobrar_cod ?? 0.0,
         costo_envio: costo_envio ?? 0.0,
         quien_paga_envio: quien_paga_envio || (convenioFinal ? 'convenio' : 'remitente'),
+        metodo_pago_cobrado: metodoPagoFinal,
         fecha_agendada:
           fecha_agendada ||
           (estadoInicialValido === 'agendado' ? new Date().toISOString().slice(0, 10) : null),
@@ -220,11 +275,15 @@ async function crearEncomienda(req, res, next) {
         estado_anterior: null,
         estado_nuevo: estadoInicialValido,
         usuario_id: req.user.id,
-        sede_id: sede_origen_id,
+        sede_id: sedeOrigenFinal,
         comentario:
-          estadoInicialValido === 'agendado'
-            ? 'Ingreso rápido de paquetería con entrega agendada'
-            : 'Registro inicial de encomienda en recepción/almacén',
+          roleSlug === ROLES.CLIENTE
+            ? 'Pre-guía registrada por cliente desde portal web'
+            : roleSlug === ROLES.CONVENIO
+              ? 'Envío registrado por convenio desde portal web'
+              : estadoInicialValido === 'agendado'
+                ? 'Ingreso rápido de paquetería con entrega agendada'
+                : 'Registro inicial de encomienda en recepción/almacén',
       },
       { transaction: t }
     );
@@ -526,6 +585,7 @@ async function cambiarEstado(req, res, next) {
 
 module.exports = {
   listarEncomiendas,
+  listarMisEnvios,
   obtenerPorTracking,
   crearEncomienda,
   registrarLlamada,

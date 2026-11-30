@@ -51,6 +51,15 @@ export function AuthProvider({ children }) {
     return data.usuario;
   };
 
+  const registerCliente = async (payload) => {
+    const { data } = await api.post('/auth/register-cliente', payload);
+    localStorage.setItem('dvc_token', data.token);
+    localStorage.setItem('dvc_user', JSON.stringify(data.usuario));
+    setToken(data.token);
+    setUser(data.usuario);
+    return data.usuario;
+  };
+
   const logout = () => {
     localStorage.removeItem('dvc_token');
     localStorage.removeItem('dvc_user');
@@ -78,6 +87,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(token && user),
         loading,
         login,
+        registerCliente,
         logout,
         refreshProfile,
         hasPermission,

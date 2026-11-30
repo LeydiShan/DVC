@@ -16,10 +16,15 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+    const reqUrl = error.config?.url || '';
+    const isAuthAttempt =
+      reqUrl.includes('/auth/login') ||
+      reqUrl.includes('/auth/register-cliente') ||
+      reqUrl.includes('/public/');
+    if (error.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem('dvc_token');
       localStorage.removeItem('dvc_user');
-      if (window.location.pathname !== '/login') {
+      if (window.location.pathname !== '/login' && window.location.pathname !== '/mi-envio') {
         window.location.href = '/login';
       }
     }

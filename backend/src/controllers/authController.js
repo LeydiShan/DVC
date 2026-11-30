@@ -1,7 +1,8 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Op } = require('sequelize');
-const { Usuario, Rol, Sede, Convenio, PermisoUsuario, Motorizado } = require('../models');
+const { sequelize, Usuario, Rol, Sede, Convenio, PermisoUsuario, Motorizado } = require('../models');
+const { ROLES, PERMISOS_CAMPOS } = require('../utils/constants');
 
 function signToken(usuario) {
   return jwt.sign(
@@ -103,4 +104,101 @@ async function cambiarPassword(req, res, next) {
   }
 }
 
-module.exports = { login, me, cambiarPassword };
+async function registerCliente(req, res, next) {
+  const t = await sequelize.transaction();
+  try {
+    const { dni, nombres, apellidos, email, telefono, password, sede_id } = req.body;
+
+    const dniClean = String(dni || '').trim();
+    const nombresClean = String(nombres || '').trim();
+    const apellidosClean = String(apellidos || '').trim();
+    const emailClean = String(email || '').trim().toLowerCase();
+    const telefonoClean = String(telefono || '').trim();
+
+    if (!dniClean || !/^\d{8}$/.test(dniClean)) {
+      await t.rollback();
+      return res.status(400).json({ ok: false, message: 'Ingrese un DNI válido de 8 dígitos' });
+    }
+    if (!nombresClean || !apellidosClean || !emailClean || !password || password.length < 6) {
+      await t.rollback();
+      return res.status(400).json({
+        ok: false,
+        message: 'Complete nombres, apellidos, correo y una contraseña de al menos 6 caracteres',
+      });
+    }
+
+    const existente = await Usuario.findOne({
+      where: { [Op.or]: [{ email: emailClean }, { dni: dniClean }] },
+      transaction: t,
+    });
+    if (existente) {
+      await t.rollback();
+      return res.status(400).json({
+        ok: false,
+        message:
+          existente.email === emailClean
+            ? 'Ya existe una cuenta registrada con ese correo electrónico'
+            : 'Ya existe una cuenta registrada con ese DNI',
+      });
+    }
+
+    const rolCliente = await Rol.findOne({
+      where: { slug: ROLES.CLIENTE },
+      transaction: t,
+    });
+    if (!rolCliente) {
+      await t.rollback();
+      return res.status(500).json({
+        ok: false,
+        message: 'Rol cliente no configurado en la base de datos',
+      });
+    }
+
+    const password_hash = await bcrypt.hash(password, 10);
+    const usuario = await Usuario.create(
+      {
+        rol_id: rolCliente.id,
+        sede_id: sede_id ? Number(sede_id) : 1,
+        convenio_id: null,
+        dni: dniClean,
+        nombres: nombresClean,
+        apellidos: apellidosClean,
+        email: emailClean,
+        telefono: telefonoClean || null,
+        password_hash,
+        estado: 'activo',
+        ultimo_acceso: new Date(),
+      },
+      { transaction: t }
+    );
+
+    const permisosData = {};
+    for (const field of PERMISOS_CAMPOS) permisosData[field] = false;
+    permisosData.puede_crear_encomienda = true;
+
+    await PermisoUsuario.create({ usuario_id: usuario.id, ...permisosData }, { transaction: t });
+
+    await t.commit();
+
+    const completo = await Usuario.findByPk(usuario.id, {
+      include: [
+        { model: Rol, as: 'rol', attributes: ['id', 'nombre', 'slug'] },
+        { model: Sede, as: 'sede', attributes: ['id', 'codigo', 'nombre', 'ciudad', 'sector', 'ubigeo'] },
+        { model: PermisoUsuario, as: 'permisos' },
+      ],
+    });
+
+    const token = signToken(completo);
+    return res.status(201).json({
+      ok: true,
+      message: 'Registro exitoso. Bienvenido a Dely Veloz Express.',
+      token,
+      usuario: completo,
+    });
+  } catch (error) {
+    await t.rollback();
+    next(error);
+  }
+}
+
+module.exports = { login, registerCliente, me, cambiarPassword };

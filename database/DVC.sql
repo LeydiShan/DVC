@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS `convenios` (
   `banco` varchar(60) DEFAULT NULL,
   `numero_cuenta` varchar(40) DEFAULT NULL,
   `cci` varchar(30) DEFAULT NULL,
-  `estado` enum('activo','inactivo','suspendido') NOT NULL DEFAULT 'activo',
+  `estado` enum('pendiente','activo','inactivo','suspendido') NOT NULL DEFAULT 'activo',
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
@@ -167,11 +167,12 @@ CREATE TABLE IF NOT EXISTS `encomiendas` (
   CONSTRAINT `fk_enc_registrado_por` FOREIGN KEY (`registrado_por_id`) REFERENCES `usuarios` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_enc_sede_destino` FOREIGN KEY (`sede_destino_id`) REFERENCES `sedes` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_enc_sede_origen` FOREIGN KEY (`sede_origen_id`) REFERENCES `sedes` (`id`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Volcando datos para la tabla dvc.encomiendas: ~1 rows (aproximadamente)
+-- Volcando datos para la tabla dvc.encomiendas: ~2 rows (aproximadamente)
 INSERT INTO `encomiendas` (`id`, `codigo_tracking`, `convenio_id`, `cliente_destinatario_id`, `sede_origen_id`, `sede_destino_id`, `motorizado_id`, `registrado_por_id`, `estado_actual`, `descripcion_contenido`, `peso_kg`, `cantidad_paquetes`, `direccion_entrega`, `referencia_entrega`, `ubigeo_entrega`, `telefono_contacto`, `monto_cobrar_cod`, `costo_envio`, `quien_paga_envio`, `metodo_pago_cobrado`, `intentos_visita`, `max_visitas`, `fecha_agendada`, `fecha_entrega_real`, `observaciones`, `foto_evidencia_url`, `firma_receptor_nombre`, `firma_receptor_dni`, `liquidacion_motorizado_id`, `pago_convenio_id`, `created_at`, `updated_at`) VALUES
-	(1, 'DVC-20261128-6A16B2', 1, 1, 1, 1, NULL, 1, 'en_origen', 'chompa', 10.00, 1, 'Jr. Cahuide 1028', 'A una cuadra del mercado vilcapaza', '211101', '954393960', 0.00, 20.00, 'convenio', 'pendiente', 0, 2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-27 20:14:21', '2026-11-27 20:14:21');
+	(1, 'DVC-20261128-6A16B2', 1, 1, 1, 1, NULL, 1, 'en_origen', 'chompa', 10.00, 1, 'Jr. Cahuide 1028', 'A una cuadra del mercado vilcapaza', '211101', '954393960', 0.00, 20.00, 'convenio', 'pendiente', 0, 2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-27 20:14:21', '2026-11-27 20:14:21'),
+	(2, 'DVC-20261130-CLI001', NULL, 2, 1, 5, NULL, 3, 'en_camino', 'Paquete personal (Documentos y ropa)', 1.50, 1, 'Jr. Militar 720, Azángaro', 'Frente al parque principal', '210201', '935001122', 0.00, 13.25, 'remitente', 'yape', 0, 2, NULL, NULL, 'Envío registrado por cliente desde portal web', NULL, NULL, NULL, NULL, NULL, '2026-11-30 03:05:00', '2026-11-30 03:05:00');
 
 -- Volcando estructura para tabla dvc.historial_estados_encomienda
 CREATE TABLE IF NOT EXISTS `historial_estados_encomienda` (
@@ -196,11 +197,12 @@ CREATE TABLE IF NOT EXISTS `historial_estados_encomienda` (
   CONSTRAINT `fk_hist_motorizado` FOREIGN KEY (`motorizado_id`) REFERENCES `motorizados` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_hist_sede` FOREIGN KEY (`sede_id`) REFERENCES `sedes` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_hist_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Volcando datos para la tabla dvc.historial_estados_encomienda: ~1 rows (aproximadamente)
+-- Volcando datos para la tabla dvc.historial_estados_encomienda: ~2 rows (aproximadamente)
 INSERT INTO `historial_estados_encomienda` (`id`, `encomienda_id`, `estado_anterior`, `estado_nuevo`, `usuario_id`, `sede_id`, `motorizado_id`, `comentario`, `latitud`, `longitud`, `fecha_evento`) VALUES
-	(1, 1, NULL, 'en_origen', 1, 1, NULL, 'Registro inicial de encomienda en recepción/almacén', NULL, NULL, '2026-11-27 20:14:21');
+	(1, 1, NULL, 'en_origen', 1, 1, NULL, 'Registro inicial de encomienda en recepción/almacén', NULL, NULL, '2026-11-27 20:14:21'),
+	(2, 2, NULL, 'en_camino', 3, 1, NULL, 'Envío registrado por cliente desde portal web', NULL, NULL, '2026-11-30 03:05:00');
 
 -- Volcando estructura para tabla dvc.liquidaciones_caja
 CREATE TABLE IF NOT EXISTS `liquidaciones_caja` (
@@ -384,12 +386,14 @@ CREATE TABLE IF NOT EXISTS `permisos_usuario` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_permisos_usuario` (`usuario_id`),
   CONSTRAINT `fk_permisos_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Volcando datos para la tabla dvc.permisos_usuario: ~2 rows (aproximadamente)
+-- Volcando datos para la tabla dvc.permisos_usuario: ~4 rows (aproximadamente)
 INSERT INTO `permisos_usuario` (`id`, `usuario_id`, `puede_ver_dashboard`, `puede_crear_encomienda`, `puede_editar_encomienda`, `puede_anular_encomienda`, `puede_asignar_motorizado`, `puede_cambiar_estado_entrega`, `puede_gestionar_convenios`, `puede_gestionar_motorizados`, `puede_abrir_cerrar_caja`, `puede_registrar_pagos_convenio`, `puede_liquidar_motorizados`, `puede_consultar_reniec_sunat`, `puede_ver_reportes`, `puede_gestionar_usuarios`, `puede_configurar_sedes`, `created_at`, `updated_at`) VALUES
 	(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, '2026-11-27 19:16:31', '2026-11-27 19:16:31'),
-	(2, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, '2026-11-27 20:10:57', '2026-11-27 20:10:57');
+	(2, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, '2026-11-27 20:10:57', '2026-11-27 20:10:57'),
+	(3, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '2026-11-30 03:00:00', '2026-11-30 03:00:00'),
+	(4, 4, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, '2026-11-30 03:00:00', '2026-11-30 03:00:00');
 
 -- Volcando estructura para tabla dvc.registro_llamadas
 CREATE TABLE IF NOT EXISTS `registro_llamadas` (
@@ -425,15 +429,16 @@ CREATE TABLE IF NOT EXISTS `roles` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_roles_slug` (`slug`),
   UNIQUE KEY `uk_roles_nombre` (`nombre`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Volcando datos para la tabla dvc.roles: ~5 rows (aproximadamente)
+-- Volcando datos para la tabla dvc.roles: ~6 rows (aproximadamente)
 INSERT INTO `roles` (`id`, `nombre`, `slug`, `descripcion`, `estado`, `created_at`, `updated_at`) VALUES
 	(1, 'SuperAdmin', 'superadmin', 'Control total multi-sede, configuración, usuarios y auditoría', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:16:31'),
 	(2, 'Admin/Central', 'admin_central', 'Gestión operativa de sede, encomiendas, convenios y despacho de motorizados', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:16:31'),
 	(3, 'Caja', 'caja', 'Arqueo diario de caja, cobranza COD, pagos a convenios y liquidación de motorizados', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:16:31'),
 	(4, 'Motorizado', 'motorizado', 'Reparto en ruta, registro de llamadas, entrega y evidencia de visitas', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:16:31'),
-	(5, 'Convenio', 'convenio', 'Panel limitado donde cada empresa/tienda solo visualiza y registra sus propios pedidos', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:16:31');
+	(5, 'Convenio', 'convenio', 'Panel limitado donde cada empresa/tienda solo visualiza y registra sus propios pedidos', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:16:31'),
+	(6, 'Cliente', 'cliente', 'Usuario esporádico o persona natural que registra y rastrea sus propios envíos', 'activo', '2026-11-30 03:00:00', '2026-11-30 03:00:00');
 
 -- Volcando estructura para tabla dvc.sedes
 CREATE TABLE IF NOT EXISTS `sedes` (
@@ -538,12 +543,14 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   CONSTRAINT `fk_usuarios_convenio` FOREIGN KEY (`convenio_id`) REFERENCES `convenios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_usuarios_rol` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_usuarios_sede` FOREIGN KEY (`sede_id`) REFERENCES `sedes` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Volcando datos para la tabla dvc.usuarios: ~2 rows (aproximadamente)
+-- Volcando datos para la tabla dvc.usuarios: ~4 rows (aproximadamente)
 INSERT INTO `usuarios` (`id`, `rol_id`, `sede_id`, `convenio_id`, `dni`, `nombres`, `apellidos`, `email`, `telefono`, `password_hash`, `ultimo_acceso`, `estado`, `created_at`, `updated_at`) VALUES
-	(1, 1, 1, NULL, '00000001', 'Super', 'Administrador DVC', 'superadmin@delyveloz.pe', '951000001', '$2a$10$5MoXB6K/AmniXSE9Ss39V.31qF6pERx1c6h1q8BipLXC6E3J4QVXO', '2026-11-27 19:22:21', 'activo', '2026-11-27 19:16:31', '2026-11-27 19:22:21'),
-	(2, 4, 1, NULL, '77673431', 'ISRAEL DENNIS', 'HUANCA CALLA', 'dennishuanca9@gmail.com', '918068049', '$2a$10$3CsQojBqsKJ5jQ//joPW2eHcXClrhSc.smXa1unRC5xohtR4pFRhK', '2026-11-27 20:11:28', 'activo', '2026-11-27 20:10:57', '2026-11-27 20:11:28');
+	(1, 1, 1, NULL, '00000001', 'Super', 'Administrador DVC', 'superadmin@delyveloz.pe', '951000001', '$2a$10$Xti9RC1J7HnfdzwX9P6.t.OVE/Vb/7S8xVGbuQqAp6bLUZx3CtMFy', '2026-11-27 19:22:21', 'activo', '2026-11-27 19:16:31', '2026-11-30 03:00:00'),
+	(2, 4, 1, NULL, '77673431', 'ISRAEL DENNIS', 'HUANCA CALLA', 'dennishuanca9@gmail.com', '918068049', '$2a$10$3CsQojBqsKJ5jQ//joPW2eHcXClrhSc.smXa1unRC5xohtR4pFRhK', '2026-11-27 20:11:28', 'activo', '2026-11-27 20:10:57', '2026-11-27 20:11:28'),
+	(3, 6, 1, NULL, '70000001', 'Carlos', 'Quispe Mamani', 'cliente@delyveloz.pe', '951112233', '$2a$10$gUCLypsSIbhJJmvNDEagfuWnIMu62hWdcxNUPVeuaqv6xNzt6alCq', NULL, 'activo', '2026-11-30 03:00:00', '2026-11-30 03:00:00'),
+	(4, 5, 1, 1, '70000002', 'Fuxion Alpaca', 'Convenio Comercial', 'convenio@fuxion.pe', '925181890', '$2a$10$QNyXxPRwJ1dAytM2eObqyeTxstwgz1y5MMDXGBMQU.LD1toNRDt5S', NULL, 'activo', '2026-11-30 03:00:00', '2026-11-30 03:00:00');
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;

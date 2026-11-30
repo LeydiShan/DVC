@@ -1,10 +1,36 @@
 export const ROLES = {
   SUPERADMIN: 'superadmin',
   ADMIN_CENTRAL: 'admin_central',
+  ADMIN: 'admin',
+  AGENCIA: 'agencia',
   CAJA: 'caja',
   MOTORIZADO: 'motorizado',
   CONVENIO: 'convenio',
+  CLIENTE: 'cliente',
 };
+
+export const HOLDING_ROLES = [
+  ROLES.SUPERADMIN,
+  ROLES.ADMIN_CENTRAL,
+  ROLES.ADMIN,
+  ROLES.AGENCIA,
+  ROLES.CAJA,
+  ROLES.MOTORIZADO,
+];
+
+export function getUserRoleSlug(user) {
+  if (!user) return '';
+  if (typeof user.rol === 'string') return user.rol.toLowerCase();
+  return String(user.rol?.slug || user.role || '').toLowerCase();
+}
+
+export function getDefaultRouteForUser(user) {
+  const slug = getUserRoleSlug(user);
+  if (slug === ROLES.CLIENTE || slug === ROLES.CONVENIO) {
+    return '/mi-envio';
+  }
+  return '/dashboard';
+}
 
 export const ESTADOS_ENCOMIENDA = [
   { key: 'en_origen', label: 'En Origen', color: 'bg-slate-100 text-slate-700 border-slate-200' },
@@ -93,7 +119,7 @@ export const MODULOS_SIDEBAR = [
     path: '/almacen',
     label: 'Ingreso e Inventario',
     shortLabel: 'Ingreso',
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.CAJA, ROLES.CONVENIO],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.ADMIN, ROLES.AGENCIA, ROLES.CAJA],
   },
   {
     id: 'encomiendas',
@@ -107,28 +133,28 @@ export const MODULOS_SIDEBAR = [
     path: '/convenios',
     label: 'Convenios',
     shortLabel: 'Convenios',
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.CAJA, ROLES.CONVENIO],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.ADMIN, ROLES.AGENCIA, ROLES.CAJA],
   },
   {
     id: 'clientes',
     path: '/clientes',
     label: 'Clientes',
     shortLabel: 'Clientes',
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.CAJA, ROLES.CONVENIO],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.ADMIN, ROLES.AGENCIA, ROLES.CAJA],
   },
   {
     id: 'motorizados',
     path: '/motorizados',
     label: 'Motorizados',
     shortLabel: 'Flota',
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.CAJA],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.ADMIN, ROLES.AGENCIA, ROLES.CAJA],
   },
   {
     id: 'caja',
     path: '/caja',
     label: 'Caja y Liquidaciones',
     shortLabel: 'Caja',
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.CAJA, ROLES.CONVENIO, ROLES.MOTORIZADO],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN_CENTRAL, ROLES.ADMIN, ROLES.AGENCIA, ROLES.CAJA, ROLES.MOTORIZADO],
   },
   {
     id: 'usuarios',

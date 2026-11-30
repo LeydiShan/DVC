@@ -61,7 +61,7 @@ const Convenio = sequelize.define(
     numero_cuenta: { type: DataTypes.STRING(40), allowNull: true },
     cci: { type: DataTypes.STRING(30), allowNull: true },
     estado: {
-      type: DataTypes.ENUM('activo', 'inactivo', 'suspendido'),
+      type: DataTypes.ENUM('pendiente', 'activo', 'inactivo', 'suspendido'),
       allowNull: false,
       defaultValue: 'activo',
     },

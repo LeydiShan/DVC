@@ -4,6 +4,7 @@ const {
   obtenerConvenio,
   crearConvenio,
   actualizarConvenio,
+  aprobarConvenio,
   eliminarConvenio,
 } = require('../controllers/conveniosController');
 const { authenticateToken, requirePermission } = require('../middlewares/auth');
@@ -16,6 +17,7 @@ router.get('/', listarConvenios);
 router.get('/:id', obtenerConvenio);
 router.post('/', requirePermission('puede_gestionar_convenios'), crearConvenio);
 router.put('/:id', requirePermission('puede_gestionar_convenios'), actualizarConvenio);
+router.patch('/:id/aprobar', requirePermission('puede_gestionar_convenios'), aprobarConvenio);
 router.delete('/:id', requirePermission('puede_gestionar_convenios'), eliminarConvenio);
 
 module.exports = router;
